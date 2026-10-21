@@ -172,12 +172,13 @@ export const simulationApi = {
     const res = await apiClient.get(`/api/simulation/${proposalId}`);
     return res.data;
   },
-  chatRefine: async (proposalId: string, message: string, currentSchema: any, imageData?: string | null): Promise<any> => {
+  chatRefine: async (proposalId: string, message: string, currentSchema: any, imageData?: string | null, activeScreenId?: string): Promise<any> => {
     const res = await apiClient.post('/api/simulation/chat', {
       proposal_id: proposalId,
       message,
       current_schema: currentSchema,
       image_data: imageData || null,
+      active_screen_id: activeScreenId || null,
     });
     return res.data;
   },

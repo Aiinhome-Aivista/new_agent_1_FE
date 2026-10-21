@@ -95,7 +95,7 @@ export const SimulationModal: React.FC<SimulationModalProps> = ({
     setLoading(true);
 
     try {
-      const res = await simulationApi.chatRefine(proposalId, userText, schema, currentImg);
+      const res = await simulationApi.chatRefine(proposalId, userText, schema, currentImg, activeScreenId);
       const resPayload = res?.data ? res.data : res;
       if (resPayload?.updated_schema) {
         setSchema({ ...resPayload.updated_schema }); // Immediate state update for instant UI re-render
@@ -112,13 +112,23 @@ export const SimulationModal: React.FC<SimulationModalProps> = ({
             setActiveScreenId(resPayload.updated_schema.screens[0].id);
           }
         }
+      } else {
+        setMessages(prev => [
+          ...prev, 
+          { 
+            role: 'assistant', 
+            text: resPayload?.message || 'The instruction was processed, but no schema changes were made. Please try being more specific.',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          }
+        ]);
       }
-    } catch (err) {
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || 'Sorry, there was an error updating the screen prototype. Please try again.';
       setMessages(prev => [
         ...prev, 
         { 
           role: 'assistant', 
-          text: 'Sorry, there was an error updating the screen prototype. Please try again.',
+          text: errMsg,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
@@ -235,9 +245,10 @@ export const SimulationModal: React.FC<SimulationModalProps> = ({
                   <button
                     key={scr.id}
                     onClick={() => setActiveScreenId(scr.id)}
+                    style={(activeScreenId === scr.id || (!activeScreenId && schema.screens[0].id === scr.id)) ? { backgroundColor: schema?.theme?.primary || '#2563eb', borderColor: schema?.theme?.primary || '#3b82f6' } : {}}
                     className={`text-xs px-2.5 py-1.5 rounded-lg text-left transition flex items-center justify-between gap-2 border cursor-pointer ${
                       (activeScreenId === scr.id || (!activeScreenId && schema.screens[0].id === scr.id))
-                        ? 'bg-blue-600 border-blue-500 text-white font-semibold shadow-sm' 
+                        ? 'text-white font-semibold shadow-sm' 
                         : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300'
                     }`}
                   >
@@ -366,7 +377,7 @@ export const SimulationModal: React.FC<SimulationModalProps> = ({
                       
                       {/* Content */}
                       <div className="flex-1 overflow-y-auto px-1 pb-4">
-                        <DynamicScreenRenderer screen={activeScreen} platform="mobile" />
+                        <DynamicScreenRenderer screen={activeScreen} platform="mobile" theme={schema?.theme} />
                       </div>
 
                       {/* Home Indicator */}
@@ -397,7 +408,7 @@ export const SimulationModal: React.FC<SimulationModalProps> = ({
 
                       {/* Viewport Content */}
                       <div className="p-5 flex-1 overflow-y-auto">
-                        <DynamicScreenRenderer screen={activeScreen} platform="web" />
+                        <DynamicScreenRenderer screen={activeScreen} platform="web" theme={schema?.theme} />
                       </div>
                     </div>
                   </div>
